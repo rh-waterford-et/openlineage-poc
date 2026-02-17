@@ -1,0 +1,6 @@
+artifact_location: mlflow-artifacts:/538214115122239684
+creation_time: 1770652886751
+experiment_id: '538214115122239684'
+last_update_time: 1770652886751
+lifecycle_stage: active
+name: kubeflow-churn-prediction

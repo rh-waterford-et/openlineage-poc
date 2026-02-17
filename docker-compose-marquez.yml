@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  marquez-db:
+    image: postgres:14
+    container_name: marquez-db
+    environment:
+      POSTGRES_USER: marquez
+      POSTGRES_PASSWORD: marquez
+      POSTGRES_DB: marquez
+    volumes:
+      - marquez-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marquez"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  marquez-api:
+    image: marquezproject/marquez:latest
+    platform: linux/amd64
+    container_name: marquez-api
+    depends_on:
+      marquez-db:
+        condition: service_healthy
+    ports:
+      - "5001:5000"  # API (5000 is taken by MLflow)
+      - "5002:5001"  # Admin
+    environment:
+      MARQUEZ_HOST: "0.0.0.0"
+      MARQUEZ_PORT: 5000
+      MARQUEZ_ADMIN_HOST: "0.0.0.0"
+      MARQUEZ_ADMIN_PORT: 5001
+      POSTGRES_HOST: marquez-db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: marquez
+      POSTGRES_USER: marquez
+      POSTGRES_PASSWORD: marquez
+
+  marquez-web:
+    image: marquezproject/marquez-web:latest
+    platform: linux/amd64
+    container_name: marquez-web
+    depends_on:
+      - marquez-api
+    ports:
+      - "3000:3000"
+    environment:
+      MARQUEZ_HOST: marquez-api
+      MARQUEZ_PORT: 5000
+      WEB_PORT: 3000
+
+volumes:
+  marquez-db-data:

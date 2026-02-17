@@ -1,0 +1,14 @@
+artifact_uri: mlflow-artifacts:/538214115122239684/4b79006fae2a47e19a2b19c5b2f1d7a7/artifacts
+end_time: 1770652891077
+entry_point_name: ''
+experiment_id: '538214115122239684'
+lifecycle_stage: active
+run_id: 4b79006fae2a47e19a2b19c5b2f1d7a7
+run_name: model-registration
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1770652891049
+status: 3
+tags: []
+user_id: kromashk

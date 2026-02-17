@@ -1,0 +1,14 @@
+artifact_uri: mlflow-artifacts:/538214115122239684/1a4626fd2d4f4da1b05c62dd6574a278/artifacts
+end_time: 1770652891278
+entry_point_name: ''
+experiment_id: '538214115122239684'
+lifecycle_stage: active
+run_id: 1a4626fd2d4f4da1b05c62dd6574a278
+run_name: kubeflow-pipeline-run
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1770652886802
+status: 3
+tags: []
+user_id: kromashk
