@@ -2,16 +2,16 @@
 
 **Unified OpenLineage client for OpenShift AI.**
 
-Automatically capture data lineage from your ML pipelines with zero code changes.
+Automatically capture data lineage from your ML pipelines with zero code changes. On OpenShift, the lineage project can include **MLflow**, **Kubeflow Pipelines (KFP)**, and (planned) Ray and LlamaStack, all reporting to a single Marquez/OpenLineage backend.
 
 ## Supported Tools
 
 | Tool | Status | Mechanism |
 |------|--------|-----------|
 | **MLflow** | ✅ Supported | Tracking store plugin |
+| **Kubeflow Pipelines** | ✅ Supported | KFP Client patch (run create + completion tracker) |
 | **LlamaStack** | 📝 Designed | Provider extension |
 | **Ray** | 🔜 Planned | TBD |
-| **Kubeflow Pipelines** | 🔜 Planned | TBD |
 
 ## Installation
 
@@ -21,6 +21,9 @@ pip install openlineage-oai
 
 # With MLflow support
 pip install openlineage-oai[mlflow]
+
+# With Kubeflow Pipelines support
+pip install openlineage-oai[kfp]
 
 # All adapters
 pip install openlineage-oai[all]
@@ -67,6 +70,33 @@ import mlflow
 with mlflow.start_run():
     mlflow.log_param("lr", 0.01)
 # Lineage captured automatically
+```
+
+### Kubeflow Pipelines (OpenShift lineage project)
+
+To add Kubeflow to your OpenShift lineage setup, install the KFP adapter and initialize with `tools=["kfp"]`. Pipeline and task runs then emit OpenLineage to your Marquez backend with no code changes in your pipeline definitions:
+
+```bash
+export OPENLINEAGE_URL="http://marquez-lineage.<your-apps-domain>"
+export OPENLINEAGE_NAMESPACE="ml-platform"
+pip install openlineage-oai[kfp]
+```
+
+```python
+import openlineage_oai
+from kfp import client
+
+# One-time init: patches KFP Client to emit lineage
+openlineage_oai.init(
+    url="http://marquez-lineage.<your-apps-domain>",
+    namespace="ml-platform",
+    tools=["kfp"],
+)
+
+# Use KFP client as usual — lineage is emitted on run create and completion
+kfp_client = client.Client(host="https://<kfp-api-host>")
+run = kfp_client.create_run_from_pipeline_func(my_pipeline, ...)
+# START event emitted; optional background tracker emits COMPLETE/FAIL and task events
 ```
 
 ## Configuration
@@ -121,6 +151,16 @@ mlflow.start_run()  →  OpenLineageTrackingStore.create_run()
 ```
 
 **Key benefit:** Your existing MLflow code requires **no changes**.
+
+### Kubeflow Pipelines Integration
+
+When you use `openlineage_oai.init(..., tools=["kfp"])`, the **KFP adapter** patches `kfp.client.Client`. Every `create_run_from_pipeline_*` call then:
+
+1. Creates the run on the real KFP API (unchanged behavior).
+2. Emits an OpenLineage **START** event for the pipeline job.
+3. Optionally starts a **run tracker** that polls the KFP run until completion and emits **COMPLETE** or **FAIL** plus task-level events.
+
+Pipeline code stays plain KFP (`@dsl.component`, `@dsl.pipeline`, `create_run_from_pipeline_func`); no OpenLineage calls are required. See [Kubeflow Pipelines Integration](docs/KFP_INTEGRATION.md) for details.
 
 ### LlamaStack Integration
 
@@ -230,6 +270,7 @@ openlineage-oai/
 │   ├── adapters/       # Tool-specific adapters
 │   │   ├── base.py     # Adapter interface
 │   │   ├── mlflow/     # MLflow tracking store wrapper
+│   │   ├── kfp/        # Kubeflow Pipelines client patch + run tracker
 │   │   └── llamastack/ # LlamaStack provider extension (planned)
 │   │
 │   └── utils/          # Utilities
@@ -249,7 +290,10 @@ Apache 2.0
 
 - [Implementation Guide](docs/IMPLEMENTATION.md) - Detailed architecture and design decisions
 - [MLflow Storage Explained](docs/MLFLOW_STORAGE.md) - Understanding MLflow's tracking and artifact systems
+- [Kubeflow Pipelines Integration](docs/KFP_INTEGRATION.md) - KFP adapter behavior and OpenShift lineage
+- [Deploy Kubeflow in the lineage project](deploy/lineage/README.md) - Add KFP to your OpenShift `lineage` project (Marquez + MLflow + KFP in one project)
 - [Example Script](examples/iris_training.py) - Complete working example
+- [KFP Example](examples/kfp_pipeline_example.py) - Kubeflow Pipelines with OpenLineage
 
 ## Related
 

@@ -40,10 +40,15 @@ mlflow = [
 llamastack = [
     "llama-stack>=0.1.0",
 ]
+# KFP v2 adapter
+kfp = [
+    "kfp>=2.0.0",
+]
 
 # All adapters (for convenience)
 all = [
     "mlflow>=2.0.0",
+    "kfp>=2.0.0",
     # Future: ray, kfp, llamastack
 ]
 

@@ -20,7 +20,7 @@ Configuration:
     python examples/iris_training.py
 
 Prerequisites:
-    pip install openlineage-oai[mlflow] scikit-learn pandas
+    pip install "openlineage-oai[mlflow]" scikit-learn pandas
 """
 
 import os
