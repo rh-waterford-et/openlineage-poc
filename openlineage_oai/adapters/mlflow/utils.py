@@ -6,7 +6,37 @@ and converting them to OpenLineage format.
 """
 
 import contextlib
+import json
 from typing import Any, Optional
+from urllib.parse import urlparse
+
+
+def parse_ol_identity(source_uri: str) -> tuple[str, str]:
+    """Derive OpenLineage (namespace, name) from a physical source URI.
+
+    Returns:
+        (namespace, name) tuple, e.g.
+        "s3://raw-data/customers.csv" -> ("s3://raw-data", "customers.csv")
+        "postgresql://host:5432/db.public.tbl" -> ("postgresql://host:5432", "db.public.tbl")
+    """
+    cleaned = source_uri.strip()
+    if cleaned.startswith("jdbc:postgresql://"):
+        cleaned = cleaned.replace("jdbc:postgresql://", "postgresql://", 1)
+    elif cleaned.startswith("jdbc:"):
+        cleaned = cleaned[5:]
+
+    parsed = urlparse(cleaned)
+    scheme = parsed.scheme or "unknown"
+    host = parsed.hostname or "localhost"
+    port = parsed.port
+
+    namespace = f"{scheme}://{host}"
+    if port:
+        namespace += f":{port}"
+
+    path = parsed.path.lstrip("/")
+    name = path if path else parsed.netloc
+    return namespace, name
 
 
 def extract_dataset_info(dataset: Any) -> dict[str, Any]:
@@ -29,21 +59,24 @@ def extract_dataset_info(dataset: Any) -> dict[str, Any]:
     """
     info: dict[str, Any] = {
         "name": getattr(dataset, "name", "unknown"),
-        "source_type": "unknown",
+        "source_type": getattr(dataset, "source_type", "unknown"),
         "source": "",
         "digest": getattr(dataset, "digest", ""),
         "schema": None,
     }
 
-    # Try to get source information
     if hasattr(dataset, "source"):
         source = dataset.source
         if hasattr(source, "to_dict"):
             source_dict = source.to_dict()
-            info["source_type"] = source_dict.get("type", "unknown")
+            info["source_type"] = source_dict.get("type", info["source_type"])
             info["source"] = str(source_dict.get("uri", source_dict.get("path", "")))
         else:
-            info["source"] = str(source)
+            try:
+                source_dict = json.loads(source)
+                info["source"] = source_dict.get("uri", source_dict.get("path", str(source)))
+            except (json.JSONDecodeError, TypeError):
+                info["source"] = str(source)
 
     # Try to get schema
     if hasattr(dataset, "schema"):

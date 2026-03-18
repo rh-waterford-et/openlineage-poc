@@ -484,45 +484,44 @@ class OpenLineageTrackingStore:
         if datasets:
             for dataset in datasets:
                 try:
-                    from openlineage_oai.adapters.mlflow.utils import extract_dataset_info
+                    from openlineage_oai.adapters.mlflow.utils import (
+                        extract_dataset_info,
+                        parse_ol_identity,
+                    )
                     from openlineage_oai.core.facets import create_schema_facet
 
                     info = extract_dataset_info(dataset.dataset)
-                    dataset_name = info.get("name", "unknown")
+                    source_uri = info.get("source", "")
 
-                    # Build facets for the dataset
+                    if source_uri:
+                        ol_namespace, ol_name = parse_ol_identity(source_uri)
+                    else:
+                        ol_namespace = self._namespace
+                        ol_name = info.get("name", "unknown")
+
                     dataset_facets = {
                         "mlflow_dataset": create_mlflow_dataset_facet(
-                            name=dataset_name,
-                            source=info.get("source", ""),
+                            name=info.get("name", "unknown"),
+                            source=source_uri,
                             source_type=info.get("source_type", ""),
                             digest=info.get("digest", ""),
                             context=getattr(dataset, "context", "training"),
                         ),
                     }
 
-                    # Add schema if available
                     if info.get("schema"):
                         dataset_facets["schema"] = create_schema_facet(info["schema"])
 
-                    # =========================================================
-                    # STEP 1: Emit standalone DatasetEvent to register dataset
-                    # This creates the dataset as a first-class entity in Marquez
-                    # =========================================================
                     self._emitter.emit_dataset_event(
                         event_type="CREATE",
-                        dataset_name=dataset_name,
-                        dataset_namespace=self._namespace,
+                        dataset_name=ol_name,
+                        dataset_namespace=ol_namespace,
                         facets=dataset_facets,
                     )
 
-                    # =========================================================
-                    # STEP 2: Accumulate for run's inputs list
-                    # This links the dataset to the job in the COMPLETE event
-                    # =========================================================
                     input_dataset = {
-                        "namespace": self._namespace,
-                        "name": dataset_name,
+                        "namespace": ol_namespace,
+                        "name": ol_name,
                         "facets": dataset_facets,
                     }
 
