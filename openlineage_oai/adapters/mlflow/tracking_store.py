@@ -463,6 +463,16 @@ class OpenLineageTrackingStore:
     # Dataset/Input Methods (track inputs)
     # ========================================================================
 
+    def log_input(self, run_id: str, dataset=None, context: str = None, tags=None, model=None):
+        """
+        Log a single input dataset (singular form called by mlflow.log_input).
+
+        Wraps into a list and delegates to log_inputs for consistent handling.
+        """
+        datasets = [dataset] if dataset else None
+        models = [model] if model else None
+        self.log_inputs(run_id, datasets=datasets, models=models)
+
     def log_inputs(self, run_id: str, datasets: list = None, models: list = None):
         """
         Log input datasets - tracks as OpenLineage inputs.
