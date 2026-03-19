@@ -11,22 +11,29 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 
+_SCHEME_ALIASES: dict[str, str] = {
+    "postgresql": "postgres",
+}
+
+
 def parse_ol_identity(source_uri: str) -> tuple[str, str]:
     """Derive OpenLineage (namespace, name) from a physical source URI.
 
+    Scheme normalisation follows the OpenLineage convention (e.g. the Spark
+    ``PostgresJdbcExtractor`` maps ``postgresql`` -> ``postgres``).
+
     Returns:
         (namespace, name) tuple, e.g.
-        "s3://raw-data/customers.csv" -> ("s3://raw-data", "customers.csv")
-        "postgresql://host:5432/db.public.tbl" -> ("postgresql://host:5432", "db.public.tbl")
+        "s3://raw-data/customers.csv"          -> ("s3://raw-data", "customers.csv")
+        "postgresql://host:5432/db.tbl"        -> ("postgres://host:5432", "db.tbl")
+        "jdbc:postgresql://host:5432/db.tbl"   -> ("postgres://host:5432", "db.tbl")
     """
     cleaned = source_uri.strip()
-    if cleaned.startswith("jdbc:postgresql://"):
-        cleaned = cleaned.replace("jdbc:postgresql://", "postgresql://", 1)
-    elif cleaned.startswith("jdbc:"):
+    if cleaned.startswith("jdbc:"):
         cleaned = cleaned[5:]
 
     parsed = urlparse(cleaned)
-    scheme = parsed.scheme or "unknown"
+    scheme = _SCHEME_ALIASES.get(parsed.scheme, parsed.scheme) or "unknown"
     host = parsed.hostname or "localhost"
     port = parsed.port
 
